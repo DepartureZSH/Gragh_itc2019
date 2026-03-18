@@ -1,3 +1,5 @@
 *.log
 *.mps
 *.prm
+results/*
+__pycache__/

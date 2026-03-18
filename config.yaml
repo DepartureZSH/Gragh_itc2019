@@ -1,0 +1,20 @@
+device: cpu
+seed: 42
+
+data:
+  isthrough: false
+  instance: muni-fi-fal17
+  folder: /home/scxsz1/zsh/Gragh_itc2019/data
+
+solution:
+  technique: GRAGH
+  author: ZSH
+  institution: UNNC
+  country: China
+  include_students: false
+  report: false
+  output: /home/scxsz1/zsh/Gragh_itc2019/results
+
+train:
+  method: GRAGH
+  config: /home/scxsz1/zsh/Gragh_itc2019/src/config.yaml
