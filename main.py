@@ -56,13 +56,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-# if __name__ == "__main__":
-#     pname = 'muni-fsps-spr17'
-#     xml_path = "/home/scxsz1/zsh/Learning/MARL/PSTT/data/batch/batch2_done"
-#     solu_path = f"/home/scxsz1/zsh/Learning/MARL/PSTT/MIP/solutions/batch/batch2/{pname}"
-#     solus_validate(pname, xml_path, solu_path)
-
-    # solu_file = "solution74_pu-llr-spr17.xml"
-    # result = solu_validate(pname, xml_path, solu_path, solu_file)
-    # Total_cost = result["Total_cost"]

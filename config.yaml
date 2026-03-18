@@ -3,7 +3,7 @@ seed: 42
 
 data:
   isthrough: false
-  instance: muni-fi-fal17
+  instance: yach-fal17
   folder: /home/scxsz1/zsh/Gragh_itc2019/data
 
 solution:

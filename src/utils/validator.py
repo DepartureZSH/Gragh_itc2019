@@ -206,25 +206,26 @@ class solution:
         action = self.agents[i].action
         time_option = self.agents[i].time_options[action[1]]['optional_time_bits'] if action else None
         room_option = self.agents[i].room_options[action[0]] if action and self.agents[i].room_required else None
-        print(f"check assignment for agent {cid}, time_option: {time_option} room_option: {room_option}")
+        # print(f"check assignment for agent {cid}, time_option: {time_option} room_option: {room_option}")
 
     def check(self, type_name="SameRoom"):
         for constraint in self.hard_constrains:
             if constraint['type'] == type_name:
-                print(type_name)
+                # print(type_name)
                 if type_name in ["SameRoom", "DifferentRoom"]:
                     for cid in constraint['classes']:
                         i = self.cid2ind[cid]
-                        print(f"agent {cid}: Room {self.agents[i].action[0]}", end=" | ")
+                        # print(f"agent {cid}: Room {self.agents[i].action[0]}", end=" | ")
                 if type_name in ["SameStart", "SameTime", "DifferentTime", "Precedence"]:
                     for cid in constraint['classes']:
                         i = self.cid2ind[cid]
                         if self.agents[i].action:
                             oid = self.agents[i].action[1]
-                            print(f"agent {cid}: time {self.agents[i].time_options[oid]['optional_time_bits']}", end=" | ")
+                            # print(f"agent {cid}: time {self.agents[i].time_options[oid]['optional_time_bits']}", end=" | ")
                         else:
-                            print(f"agent {cid}: time not assign", end=" | ")
-                print("")
+                            pass
+                            # print(f"agent {cid}: time not assign", end=" | ")
+                # print("")
 
     def results(self):
         assignment = {}
@@ -275,16 +276,17 @@ def solu_validate(pname, xml_path, solu_path, solu_file, reader=None):
     solution_file = f"{solu_path}/{solu_file}"
     solu = solution(reader, solution_file)
     result = solu.total_penalty()
-    print()
+    # print()
     if result['valid']:
-        print(f"valid solution: {solution_file}")
-        print("Total_cost", result["Total_cost"])
-        print("Time penalty", result["Time penalty"])
-        print("Room penalty", result["Room penalty"])
-        print("Distribution penalty", result["Distribution penalty"])
+        # print(f"valid solution: {solution_file}")
+        # print("Total_cost", result["Total_cost"])
+        # print("Time penalty", result["Time penalty"])
+        # print("Room penalty", result["Room penalty"])
+        # print("Distribution penalty", result["Distribution penalty"])
         return True, result
     else:
-        print(f"invalid solution: {solution_file}")
-        print(f"not assigned classes:", result['not assignment'])
+        pass
+        # print(f"invalid solution: {solution_file}")
+        # print(f"not assigned classes:", result['not assignment'])
         # exit(1)
     return False, result
