@@ -101,9 +101,9 @@ class HardConstraints(ConstraintBase):
                 return True
         return False
     
-    def RoomUnavailable(self, cid, unavailables_bits):
+    def RoomUnavailable(self, cid, unavailables_bits, isCandidate=False):
         ind = self.cid2ind[cid]
-        time_option, _ = self.getOptions(ind, isCandidate=True)
+        time_option, _ = self.getOptions(ind, isCandidate=isCandidate)
         week_bits1, day_bits1, start1, end1 = time_option
         for unavailables_bit in unavailables_bits:
             week_bits2, day_bits2, start2, end2 = unavailables_bit
@@ -131,6 +131,16 @@ class HardConstraints(ConstraintBase):
                     _, room_option2 = self.getOptions(ind2, isCandidate=False)
                     if room_option1 and room_option2 and room_option1['id'] != room_option2['id']:
                         return True
+        else:
+            for i in range(len(cids)):
+                for j in range(i + 1, len(cids)):
+                    ind1, ind2 = self.cid2ind[cids[i]], self.cid2ind[cids[j]]
+                    if self.classes[ind2].action == None:
+                        continue
+                    _, room_option1 = self.getOptions(ind1, isCandidate=False)
+                    _, room_option2 = self.getOptions(ind2, isCandidate=False)
+                    if room_option1 and room_option2 and room_option1['id'] != room_option2['id']:
+                        return True
         return False
 
     def DifferentRoom(self, hc, cid=None):
@@ -142,6 +152,16 @@ class HardConstraints(ConstraintBase):
                     if self.classes[ind2].action == None:
                         continue
                     _, room_option1 = self.getOptions(ind1, isCandidate=True)
+                    _, room_option2 = self.getOptions(ind2, isCandidate=False)
+                    if room_option1 and room_option2 and room_option1['id'] == room_option2['id']:
+                        return True
+        else:
+            for i in range(len(cids)):
+                for j in range(i + 1, len(cids)):
+                    ind1, ind2 = self.cid2ind[cids[i]], self.cid2ind[cids[j]]
+                    if self.classes[ind2].action == None:
+                        continue
+                    _, room_option1 = self.getOptions(ind1, isCandidate=False)
                     _, room_option2 = self.getOptions(ind2, isCandidate=False)
                     if room_option1 and room_option2 and room_option1['id'] == room_option2['id']:
                         return True
@@ -162,6 +182,21 @@ class HardConstraints(ConstraintBase):
                         _, _, start2, _ = self.classes[ind2].time_options[oid2]["optional_time_bits"]
                         if start1 != start2:
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind1, ind2 = self.cid2ind[cid1], self.cid2ind[cid2]
+                    if self.classes[ind2].action==None or self.classes[ind1].action==None:
+                        continue
+                    else:
+                        oid1 = self.classes[ind1].action[1]
+                        _, _, start1, _ = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                        oid2 = self.classes[ind2].action[1]
+                        _, _, start2, _ = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        if start1 != start2:
+                            return True
         return False
 
     def SameTime(self, hc, cid=None):
@@ -174,6 +209,25 @@ class HardConstraints(ConstraintBase):
                         continue
                     else:
                         oid1 = self.classes[ind1].candidate[1]
+                        _, _, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                        oid2 = self.classes[ind2].action[1]
+                        _, _, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        if start1 <= start2 and start2 + end2 <= start1 + end1:
+                            continue
+                        elif start2 <= start1 and start1 + end1 <= start2 + end2:
+                            continue
+                        else:
+                            return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind1, ind2 = self.cid2ind[cid1], self.cid2ind[cid2]
+                    if self.classes[ind2].action==None or self.classes[ind1].action==None:
+                        continue
+                    else:
+                        oid1 = self.classes[ind1].action[1]
                         _, _, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
                         oid2 = self.classes[ind2].action[1]
                         _, _, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
@@ -202,6 +256,23 @@ class HardConstraints(ConstraintBase):
                             continue
                         else:
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind1, ind2 = self.cid2ind[cid1], self.cid2ind[cid2]
+                    if self.classes[ind2].action==None or self.classes[ind1].action==None:
+                        continue
+                    else:
+                        oid1 = self.classes[ind1].action[1]
+                        _, _, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                        oid2 = self.classes[ind2].action[1]
+                        _, _, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        if (start1 + end1 <= start2) or (start2 + end2 <= start1):
+                            continue
+                        else:
+                            return True
         return False
 
     def SameDays(self, hc, cid=None):
@@ -223,6 +294,27 @@ class HardConstraints(ConstraintBase):
                         or_ = days_int1 | days_int2
                         if not (or_ == days_int1 or or_ == day_bits2):
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                _, day_bits1, _, _ = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                days_int1 = int(day_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        _, day_bits2, _, _ = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        days_int2 = int(day_bits2, 2)
+                        or_ = days_int1 | days_int2
+                        if not (or_ == days_int1 or or_ == days_int2):
+                            return True
         return False
 
     def DifferentDays(self, hc, cid=None):
@@ -235,6 +327,27 @@ class HardConstraints(ConstraintBase):
             for j in cids:
                 if j != cid:
                     ind2 = self.cid2ind[j]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        _, day_bits2, _, _ = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        days_int2 = int(day_bits2, 2)
+                        and_ = days_int1 & days_int2
+                        if not and_ == 0:
+                            return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                _, day_bits1, _, _ = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                days_int1 = int(day_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
                     if self.classes[ind2].action==None:
                         continue
                     else:
@@ -265,6 +378,27 @@ class HardConstraints(ConstraintBase):
                         or_ = week_int1 | week_int2
                         if not (or_ == week_int1 or or_ == week_int2):
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, _, _, _ = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                week_int1 = int(week_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, _, _, _ = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        week_int2 = int(week_bits2, 2)
+                        or_ = week_int1 | week_int2
+                        if not (or_ == week_int1 or or_ == week_int2):
+                            return True
         return False
 
     def DifferentWeeks(self, hc, cid=None):
@@ -277,6 +411,27 @@ class HardConstraints(ConstraintBase):
             for j in cids:
                 if j != cid:
                     ind2 = self.cid2ind[j]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, _, _, _ = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        week_int2 = int(week_bits2, 2)
+                        and_ = week_int1 & week_int2
+                        if not and_ == 0:
+                            return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, _, _, _ = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                week_int1 = int(week_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
                     if self.classes[ind2].action==None:
                         continue
                     else:
@@ -311,6 +466,32 @@ class HardConstraints(ConstraintBase):
                             continue
                         else:
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, day_bits1, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                days_int1 = int(day_bits1, 2)
+                week_int1 = int(week_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, day_bits2, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        days_int2 = int(day_bits2, 2)
+                        week_int2 = int(week_bits2, 2)
+                        and_days = days_int1 & days_int2
+                        and_week = week_int1 & week_int2
+                        if (start1 < start2 + end2) and (start2 < start1 + end1) and (not and_days == 0) and (not and_week == 0):
+                            continue
+                        else:
+                            return True
         return False
 
     def NotOverlap(self, hc, cid=None):
@@ -336,7 +517,32 @@ class HardConstraints(ConstraintBase):
                             continue
                         else:
                             return True
-        
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, day_bits1, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                days_int1 = int(day_bits1, 2)
+                week_int1 = int(week_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, day_bits2, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        days_int2 = int(day_bits2, 2)
+                        week_int2 = int(week_bits2, 2)
+                        and_days = days_int1 & days_int2
+                        and_week = week_int1 & week_int2
+                        if (start1 + end1 <= start2) or (start2 + end2 <= start1) or (and_days == 0) or (and_week == 0):
+                            continue
+                        else:
+                            return True
         return False
 
     def SameAttendees(self, hc, cid=None):
@@ -356,6 +562,47 @@ class HardConstraints(ConstraintBase):
             for i in cids:
                 if i != cid:
                     ind2 = self.cid2ind[i]
+                    if self.classes[ind2].action==None:
+                        continue
+                    room_required2 = self.classes[ind2].room_required
+                    if room_required2:
+                        rid2 = self.classes[ind2].action[0]
+                        room_id2 = self.classes[ind2].room_options[rid2]['id']
+                    else:
+                        room_id2 = -1
+                    travel1 = self.travel.get(room_id1, {}).get(room_id2, 0)
+                    travel2 = self.travel.get(room_id2, {}).get(room_id1, 0)
+                    oid2 = self.classes[ind2].action[1]
+                    week_bits2, day_bits2, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                    days_int1 = int(day_bits1, 2)
+                    days_int2 = int(day_bits2, 2)
+                    and_days = days_int1 & days_int2
+                    week_int1 = int(week_bits1, 2)
+                    week_int2 = int(week_bits2, 2)
+                    and_week = week_int1 & week_int2
+                    if (start1 < start2 + end2) and (start2 < start1 + end1) and (not and_days == 0) and (not and_week == 0): # Overlap
+                        return True
+                    elif (start1 + end1 + travel1 <= start2) or (start2 + end2 + travel2 <= start1) or (and_days == 0) or (and_week == 0):
+                        continue
+                    else:
+                        return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                room_required1 = self.classes[ind1].room_required
+                if room_required1:
+                    if self.classes[ind1].action==None:
+                        continue
+                    rid1 = self.classes[ind1].action[0]
+                    room_id1 = self.classes[ind1].room_options[rid1]['id']
+                else:
+                    room_id1 = -1
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, day_bits1, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
                     if self.classes[ind2].action==None:
                         continue
                     room_required2 = self.classes[ind2].room_required
@@ -418,6 +665,38 @@ class HardConstraints(ConstraintBase):
                             continue
                         else:
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, day_bits1, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                first_day1 = day_bits1.find('1')
+                first_week1 = week_bits1.find('1')
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, day_bits2, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        first_day2 = day_bits2.find('1')
+                        first_week2 = week_bits2.find('1')
+                        w_pre, d_pre, s_pre, e_pre = first_week1, first_day1, start1, end1
+                        w_sub, d_sub, s_sub, e_sub = first_week2, first_day2, start2, end2
+                        if (w_pre < w_sub) or ( # first(week_i) < first(week_j) or
+                            (w_pre == w_sub) and (
+                                (d_pre < d_sub ) or ( # first(day_i) < first(day_j) or
+                                    (d_pre == d_sub) and (s_pre+e_pre <= s_sub) # end_i <= start_j
+                                )
+                            )
+                        ):
+                            continue
+                        else:
+                            return True
         return False
 
     def WorkDay(self, hc, S, cid=None):
@@ -449,6 +728,32 @@ class HardConstraints(ConstraintBase):
                             continue
                         else:
                             return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, day_bits1, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                days_int1 = int(day_bits1, 2)
+                week_int1 = int(week_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, day_bits2, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        days_int2 = int(day_bits2, 2)
+                        week_int2 = int(week_bits2, 2)
+                        and_days = days_int1 & days_int2
+                        and_week = week_int1 & week_int2
+                        if (and_days == 0) or (and_week == 0) or ((max(start1 + end1, start2 + end2) - min(start1, start2)) <= S):
+                            continue
+                        else:
+                            return True
         return False
 
     def MinGap(self, hc, G, cid=None):
@@ -471,6 +776,32 @@ class HardConstraints(ConstraintBase):
                         and_days = days_int1 & days_int2
                         week_int1 = int(week_bits1, 2)
                         week_int2 = int(week_bits2, 2)
+                        and_week = week_int1 & week_int2
+                        if (and_days == 0) or (and_week == 0) or (start1 + end1 + G <= start2) or (start2 + end2 + G <= start1):
+                            continue
+                        else:
+                            return True
+        else:
+            for i in range(len(cids)):
+                cid1 = cids[i]
+                ind1 = self.cid2ind[cid1]
+                if self.classes[ind1].action==None:
+                    continue
+                oid1 = self.classes[ind1].action[1]
+                week_bits1, day_bits1, start1, end1 = self.classes[ind1].time_options[oid1]["optional_time_bits"]
+                days_int1 = int(day_bits1, 2)
+                week_int1 = int(week_bits1, 2)
+                for j in range(i + 1, len(cids)):
+                    cid2 = cids[j]
+                    ind2 = self.cid2ind[cid2]
+                    if self.classes[ind2].action==None:
+                        continue
+                    else:
+                        oid2 = self.classes[ind2].action[1]
+                        week_bits2, day_bits2, start2, end2 = self.classes[ind2].time_options[oid2]["optional_time_bits"]
+                        days_int2 = int(day_bits2, 2)
+                        week_int2 = int(week_bits2, 2)
+                        and_days = days_int1 & days_int2
                         and_week = week_int1 & week_int2
                         if (and_days == 0) or (and_week == 0) or (start1 + end1 + G <= start2) or (start2 + end2 + G <= start1):
                             continue

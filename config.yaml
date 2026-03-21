@@ -1,20 +1,131 @@
-device: cpu
-seed: 42
+# ==================== 全局配置 ====================
+device: 
+  type: cpu          # 设备类型: 'cpu', 'cuda'
+  gpu_id: 0          # GPU ID (如果使用cuda)
 
+seed: 42             # 随机种子
+
+# ==================== 数据配置 ====================
 data:
-  isthrough: false
-  instance: yach-fal17
-  folder: /home/scxsz1/zsh/Gragh_itc2019/data
+  isthrough: false                                  # 是否批处理所有instances
+  instance: tg-spr18                              # 单个instance名称
+  folder: /home/scxsz1/FYP/Gragh_itc2019/data      # 数据目录
 
+# ==================== 解决方案配置 ====================
 solution:
-  technique: GRAGH
-  author: ZSH
-  institution: UNNC
-  country: China
-  include_students: false
-  report: false
-  output: /home/scxsz1/zsh/Gragh_itc2019/results
+  technique: GRAGH                                  # 技术名称
+  author: ZSH                                       # 作者
+  institution: UNNC                                 # 机构
+  country: China                                    # 国家
+  include_students: false                           # 是否在导出中包含学生ID
+  report: false                                     # 是否生成报告
+  output: /home/scxsz1/FYP/Gragh_itc2019/results   # 输出目录
+  scheme: I                                         # 选择训练方案: 'I' (约束冲突图 + GNN学习)
 
-train:
-  method: GRAGH
-  config: /home/scxsz1/zsh/Gragh_itc2019/src/config.yaml
+# ==================== 图构建参数 ====================
+graph_building:
+  aggregation_method: sum                   # 违反度聚合方法: 'sum', 'mean', 'weighted_mean'
+  top_k_edges: 500                        # 保留最强的k条边
+  edge_weight_transform: sqrt              # 边权重变换: 'linear', 'sqrt', 'log', 'exponential'
+  include_isolated_nodes: true             # 是否包含孤立节点
+  weight_normalization: minmax             # 权重标准化: 'none', 'minmax', 'zscore'
+
+# ==================== 节点特征参数 ====================
+node_features:
+  feature_dim: 6                            # 特征维度
+  normalization: zscore                     # 特征归一化: 'none', 'zscore', 'minmax'
+  feature_types:                            # 包含的特征类型
+    - time_flexibility
+    - room_required
+    - num_students
+    - room_flexibility
+    - dept_id
+    - class_level
+
+# ==================== GNN模型参数 ====================
+gnn_model:
+  encoder_type: GCN                         # 编码器类型: 'GCN', 'GAT', 'GraphSAGE'
+  hidden_dim: 64                            # 隐层维度
+  num_layers: 3                             # GNN层数
+  num_heads: 4                              # GAT特有：多头数
+  dropout: 0.1                              # Dropout比率
+  activation: relu                          # 激活函数: 'relu', 'elu', 'leaky_relu'
+  use_batch_norm: true                      # 批归一化
+
+# ==================== 训练参数 ====================
+training:
+  batch_size: 32                            # 批大小
+  learning_rate: 0.001                      # 学习率
+  optimizer: adam                           # 优化器: 'adam', 'sgd', 'adamw'
+  
+  # 学习率衰减
+  lr_scheduler:
+    enabled: true                           # 是否启用
+    type: cosine                            # 类型: 'cosine', 'exponential', 'step'
+    warmup_epochs: 5                        # warmup轮数
+  
+  num_epochs: 500                           # 总训练轮数
+  early_stopping_patience: 10               # 早停耐心度（轮数）
+  validation_freq: 5                        # 验证频率（每N个epoch）
+  gradient_clip: 1.0                        # 梯度裁剪
+  
+  # 损失函数权重
+  loss_weights:
+    time: 1.0
+    room: 1.0
+    feasibility: 0.5
+    constraint_violation: 2.0
+  
+  # 数据增强
+  data_augmentation:
+    enabled: false                          # 是否启用
+    noise_ratio: 0.1
+    edge_drop_ratio: 0.1
+
+# ==================== 约束投影参数 ====================
+constraint_projection:
+  method: greedy                            # 投影方法: 'greedy', 'min_cost_flow', 'assignment'
+  sorting_strategy: feasibility             # 排序策略: 'feasibility', 'flexibility', 'random'
+
+# ==================== 约束修复参数 ====================
+constraint_repair:
+  max_iterations: 50                        # 修复迭代次数（增加到50支持充分的软优化探索）
+  method: local_search                      # 修复方法: 'local_search', 'simulated_annealing'
+  neighborhood_size: 5                      # 局部搜索邻域大小
+  sa_cooling_rate: 0.92                    # 模拟退火温度衰减（降低以延缓冷却）
+  sa_initial_temp: 15.0                    # 初始温度（更高的温度允许更多探索）
+  sa_final_temp: 1.0                       # 最终温度（保留一定的随机性）
+  soft_opt_strategy: multi_method          # 软优化策略: 'pure_sa'(纯模拟退火), 'multi_method'(多方法混合)
+  local_search_freq: 0.3                   # 局部贪心搜索频率（在软优化中使用）
+
+# ==================== 前处理参数 ====================
+preprocessing:
+  merge_duplicates: true                    # 是否合并duplicate solutions
+  top_k_percent: 50                        # solution过滤：只使用质量前k%的solutions
+  hard_constraint_check: true               # 硬约束检测严格度
+
+# ==================== 评估参数 ====================
+evaluation:
+  eval_freq: 10                             # 评估频率
+  best_model_metric: soft_constraint_cost   # 保留最优模型的指标
+  detailed_metrics: true                    # 是否计算test集的详细指标
+
+# ==================== 数据存储 ====================
+io:
+  checkpoint_dir: results/scheme_i/checkpoints   # 模型检查点目录
+  log_dir: results/scheme_i/logs                 # 日志目录
+  save_graph_data: true                    # 是否保存图数据
+  save_training_curves: true                # 是否保存训练曲线
+
+# ==================== 调试与可视化 ====================
+debug:
+  enabled: false                            # 是否启用调试模式
+  verbose: true                             # 打印详细日志
+  visualize_graph: false                    # 可视化约束图
+  save_attention_weights: false             # 保存attention权重
+
+# ==================== 训练数据分割 ====================
+data_split:
+  train_ratio: 0.7                          # 训练集比例
+  val_ratio: 0.15                           # 验证集比例
+  # test_ratio: 0.15                        # 测试集比例（自动计算）

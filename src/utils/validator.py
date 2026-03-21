@@ -1,5 +1,4 @@
 import os
-from src.utils.dataReader import PSTTReader
 import pathlib
 import yaml
 import copy
@@ -144,6 +143,8 @@ class solution:
         Time_penalty = 0
         Times = []
         Rooms = []
+        self.Hard_validator.setClasses(self.agents)
+        Hard_Distributions = []
         for agent in self.agents:
             if agent.id not in self.not_assignment:
                 penalty += agent.penalty
@@ -152,14 +153,18 @@ class solution:
                     continue
                 rid, tid, _ = agent.action
                 if agent.room_required:
+                    room_id = agent.room_options[rid]['id']
+                    unavailables_bits = self.rooms[room_id]["unavailables_bits"]
+                    violate = self.Hard_validator.RoomUnavailable(agent.id, unavailables_bits)
+                    if violate:
+                        hc = {'type': 'RoomUnavailable', 'required': True, 'penalty': None, 'classes': [agent.id]}
+                        Hard_Distributions.append(hc)
                     Room_penalty += agent.room_options[rid]['penalty']
                     if agent.room_options[rid]['penalty']:
                         Rooms.append((agent.id, f"Room {agent.room_options[rid]['id']}", agent.room_options[rid]['penalty']))
                 Time_penalty += agent.time_options[tid]['penalty']
                 if agent.time_options[tid]['penalty']:
                     Times.append((agent.id, agent.time_options[tid]['optional_time_bits'], agent.time_options[tid]['penalty']))
-        self.Hard_validator.setClasses(self.agents)
-        Hard_Distributions = []
         for hard_constrain in self.hard_constrains:
             violate = self.Hard_validator._violation_rate(hard_constrain)
             if violate:
@@ -190,6 +195,7 @@ class solution:
         return {
             "not assignment": self.not_assignment,
             "valid": valid,
+            "Hard Distributions": Hard_Distributions,
             "penalty": penalty,
             "Total_cost": Total_cost,
             "Student conflicts": "TODO",
